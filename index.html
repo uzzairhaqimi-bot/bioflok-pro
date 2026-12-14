@@ -147,9 +147,19 @@
     if (!S.win) return;
     try { S.win.postMessage(Object.assign({ sumber: 'bioflok-app', keadaan: keadaan(), platform, terpasang }, m), S.asal); } catch (x) { }
   }
+  // Apps Script membungkus sistem dalam beberapa bingkai (script.google.com → sandboxFrame → userHtmlFrame).
+  // Terima mesej hanya jika pengirimnya berada DI DALAM bingkai sistem kita (naik sehingga 6 lapisan).
   function dariSistemKita(src) {
     const f = $('sistem').contentWindow;
-    try { return src === f || src.parent === f; } catch (x) { return false; }
+    try {
+      let w = src;
+      for (let i = 0; i < 6 && w; i++) {
+        if (w === f) return true;
+        if (w === w.parent) return false;
+        w = w.parent;
+      }
+    } catch (x) { }
+    return false;
   }
 
   window.addEventListener('message', e => {

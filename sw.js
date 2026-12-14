@@ -2,7 +2,7 @@
    1. Simpan fail app dalam telefon supaya app terbuka laju.
    2. Terima notifikasi (Firebase Cloud Messaging) dan paparkan di telefon — termasuk ketika app sedang dibuka.
    3. Tekan notifikasi → buka app. */
-const VERSI = 'bioflok-p3-1';
+const VERSI = 'bioflok-p3-2';
 const ASET = ['./', './index.html', './config.js', './manifest.webmanifest', './ikon-192.png', './ikon-512.png', './apple-touch-icon.png', './ikon-lencana.png'];
 
 self.addEventListener('install', e => {
