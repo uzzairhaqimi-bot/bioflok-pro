@@ -6,5 +6,5 @@
    (Konfigurasi Firebase TIDAK disimpan di sini — ia diambil dari tab Setup dalam sistem.)
    ===================================================================== */
 window.BIOFLOK = {
-  URL_SISTEM: 'TAMPAL_URL_WEB_APP_DI_SINI'
+  URL_SISTEM: 'https://script.google.com/macros/s/AKfycbyHUxk_GgBPy_rCsxxqUc_uVjDvyTbjgwt54Hp-n3dlo1bzCSdR389Jz6qx85A9UeG0bA/exec'
 };
