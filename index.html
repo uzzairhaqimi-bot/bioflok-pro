@@ -1,0 +1,278 @@
+<!DOCTYPE html>
+<html lang="ms">
+<head>
+<meta charset="utf-8">
+<!-- Bioflok Pro — app telefon (P3). Sistem sebenar (Apps Script) dibuka di dalam app ini:
+     tiada banner Google, skrin tidak terzoom, boleh dipasang di skrin utama & menerima notifikasi. -->
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#06447F" id="warnaTema">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Bioflok Pro">
+<meta name="format-detection" content="telephone=no">
+<title>Bioflok Pro</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="ikon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<script src="config.js"></script>
+<style>
+  :root { --atas: #06447F; --bawah: #010F24; }
+  html, body { margin: 0; height: 100%; overflow: hidden; overscroll-behavior: none; -webkit-text-size-adjust: 100%; touch-action: manipulation;
+    font-family: system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif; -webkit-tap-highlight-color: transparent; }
+  body { background: var(--atas); transition: background .4s; }
+  /* Sistem mengisi skrin kecuali bar status (atas) dan penunjuk skrin utama (bawah) */
+  #sistem { position: fixed; border: 0; display: block; background: #010F24;
+    top: env(safe-area-inset-top); left: env(safe-area-inset-left);
+    width: calc(100% - env(safe-area-inset-left) - env(safe-area-inset-right));
+    height: calc(100% - env(safe-area-inset-top) - env(safe-area-inset-bottom)); }
+  #jalurBawah { position: fixed; left: 0; right: 0; bottom: 0; height: env(safe-area-inset-bottom); background: var(--bawah); transition: background .4s; }
+
+  /* Skrin muat (sama seperti permulaan skrin pembuka dalam sistem) */
+  #pembuka { position: fixed; inset: 0; z-index: 5; color: #fff; overflow: hidden; transition: opacity .45s ease;
+    background: linear-gradient(180deg, #06447F 0%, #043163 32%, #021E41 68%, #010F24 100%); }
+  #pembuka.hilang { opacity: 0; pointer-events: none; }
+  .gumpal { position: absolute; border-radius: 50%; filter: blur(70px); opacity: .5; }
+  .g1 { width: 380px; height: 380px; background: #0EA5E9; top: -12%; left: -25%; }
+  .g2 { width: 320px; height: 320px; background: #2563EB; top: 22%; right: -30%; }
+  .kaca { position: absolute; left: 50%; width: 92px; height: 92px; margin-left: -46px; border-radius: 30px;
+    top: calc(env(safe-area-inset-top) + 22px + clamp(30px, 6vh, 60px) + 24vh); transform: scale(1.6);
+    background: linear-gradient(145deg, rgba(255,255,255,.28), rgba(255,255,255,.06)); border: 1px solid rgba(255,255,255,.35);
+    -webkit-backdrop-filter: blur(18px); backdrop-filter: blur(18px); box-shadow: 0 18px 40px rgba(0,10,40,.45), inset 0 1px 0 rgba(255,255,255,.5);
+    display: grid; place-items: center; animation: denyut 2s ease-in-out infinite; }
+  .kaca svg { width: 64px; height: 64px; overflow: visible; }
+  .kaca path, .kaca circle { fill: none; stroke: #fff; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; opacity: .9; }
+  @keyframes denyut { 50% { transform: scale(1.66); box-shadow: 0 18px 50px rgba(14,165,233,.45), inset 0 1px 0 rgba(255,255,255,.5); } }
+  .bawahMuat { position: absolute; left: 0; right: 0; bottom: calc(env(safe-area-inset-bottom) + 40px); text-align: center; }
+  .titik { display: inline-flex; gap: 8px; }
+  .titik i { width: 8px; height: 8px; border-radius: 50%; background: #fff; opacity: .35; animation: titik 1.2s ease-in-out infinite; }
+  .titik i:nth-child(2) { animation-delay: .15s; } .titik i:nth-child(3) { animation-delay: .3s; }
+  @keyframes titik { 40% { opacity: 1; transform: translateY(-4px); } }
+  .mesejMuat { margin: 14px auto 0; max-width: 300px; font-size: 13.5px; font-weight: 600; line-height: 1.45; opacity: .8; }
+  .mesejMuat button { margin-top: 12px; min-height: 44px; padding: 0 22px; border-radius: 99px; border: 1px solid rgba(255,255,255,.4);
+    background: rgba(255,255,255,.14); color: #fff; font: 700 15px system-ui, sans-serif; }
+
+  /* Lembaran kebenaran notifikasi (dalam app ini sendiri supaya telefon membenarkan permintaan) */
+  #tirai { position: fixed; inset: 0; z-index: 9; background: rgba(3,10,25,.45); opacity: 0; pointer-events: none; transition: opacity .3s; }
+  #tirai.on { opacity: 1; pointer-events: auto; }
+  #lembar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 10; padding: 0 12px calc(12px + env(safe-area-inset-bottom));
+    transform: translateY(110%); transition: transform .42s cubic-bezier(.2,.85,.2,1); }
+  #lembar.on { transform: none; }
+  .kad { max-width: 440px; margin: 0 auto; background: rgba(250,252,255,.97); -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px);
+    border-radius: 26px; padding: 22px 20px 14px; color: #0B1B33; box-shadow: 0 -10px 40px rgba(0,0,0,.3); text-align: center; }
+  .kad .ik { width: 58px; height: 58px; border-radius: 18px; margin: 0 auto 10px; background: #E6F0FE; display: grid; place-items: center; font-size: 28px; }
+  .kad h2 { margin: 0 0 6px; font-size: 19px; font-weight: 800; }
+  .kad p { margin: 0 0 12px; font-size: 14.5px; line-height: 1.45; color: #5B6B82; }
+  .kad ol { text-align: left; margin: 0 0 12px; padding-left: 22px; font-size: 14px; line-height: 1.5; color: #334155; }
+  .kad button { display: block; width: 100%; min-height: 50px; border: 0; border-radius: 16px; font: 800 16px system-ui, sans-serif; margin-top: 8px; cursor: pointer; }
+  .kad .utama { background: linear-gradient(135deg, #0C8CE0, #1769E0); color: #fff; }
+  .kad .kedua { background: #E9EEF5; color: #0B1B33; }
+  .kad .status { font-size: 13.5px; font-weight: 700; color: #1769E0; min-height: 20px; margin: 4px 0 0; }
+  .kad .status.ralat { color: #D42D1F; }
+</style>
+</head>
+<body>
+<iframe id="sistem" title="Bioflok Pro" allow="camera; microphone; geolocation; clipboard-write; fullscreen"></iframe>
+<div id="jalurBawah"></div>
+
+<div id="pembuka" aria-live="polite">
+  <div class="gumpal g1"></div><div class="gumpal g2"></div>
+  <div class="kaca"><svg viewBox="0 0 100 100" aria-hidden="true">
+    <path d="M21 49C29 34 52 28 70 34C80 37 86 43 89 49C86 55 80 61 70 64C52 70 29 64 21 49Z"/>
+    <path d="M24 49L11 38L13 49L11 60Z"/><path d="M38 34C46 24 60 22 71 30"/>
+    <circle cx="80" cy="22" r="4.5"/><circle cx="88" cy="12" r="2.6"/></svg></div>
+  <div class="bawahMuat">
+    <div class="titik" id="titik"><i></i><i></i><i></i></div>
+    <div class="mesejMuat" id="mesejMuat"></div>
+  </div>
+</div>
+
+<div id="tirai"></div>
+<div id="lembar" role="dialog" aria-modal="true" aria-labelledby="lembarTajuk"><div class="kad" id="kad"></div></div>
+
+<script type="module">
+  const C = window.BIOFLOK || {};
+  const FB_VERSI = '13.5.0';
+  const $ = id => document.getElementById(id);
+  const iOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const android = /Android/i.test(navigator.userAgent);
+  const platform = iOS ? 'iPhone' : android ? 'Android' : 'Komputer';
+  const terpasang = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
+  const S = { win: null, asal: '', fb: null, nama: '', tunggu: null, pembukaDitutup: false, ralat: '' };
+
+  // ---------- Skrin muat ----------
+  function tutupPembuka() {
+    if (S.pembukaDitutup) return;
+    S.pembukaDitutup = true;
+    $('pembuka').classList.add('hilang');
+  }
+  function mesejMuat(teks, butang, masihMuat) {
+    $('titik').style.display = masihMuat ? '' : 'none';
+    $('mesejMuat').innerHTML = teks + (butang ? `<br><button type="button" id="cubaLagi">${butang}</button>` : '');
+    const b = $('cubaLagi'); if (b) b.onclick = () => location.reload();
+  }
+
+  function mulakan() {
+    const url = String(C.URL_SISTEM || '').trim();
+    if (!/^https:\/\/script\.google\.com\/.+\/(exec|dev)(\?.*)?$/.test(url)) {
+      mesejMuat('Tetapan belum lengkap. Buka fail <b>config.js</b> di GitHub dan tampal URL web app (berakhir dengan /exec).');
+      return;
+    }
+    if (!navigator.onLine) { mesejMuat('Tiada sambungan internet.', 'Cuba lagi'); return; }
+    const f = $('sistem');
+    f.addEventListener('load', () => setTimeout(tutupPembuka, 700));
+    f.src = url;
+    setTimeout(() => { if (!S.pembukaDitutup) mesejMuat('Masih memuatkan… Semak sambungan internet anda.', 'Cuba lagi', true); }, 25000);
+  }
+  window.addEventListener('online', () => { if (!S.pembukaDitutup) location.reload(); });
+
+  // Warna bar status & bawah ikut skrin sistem (laut gelap semasa PIN, cerah selepas log masuk)
+  function warna(terbuka) {
+    const atas = terbuka ? '#0F172A' : '#06447F', bawah = terbuka ? '#F1F5F9' : '#010F24';
+    document.documentElement.style.setProperty('--atas', atas);
+    document.documentElement.style.setProperty('--bawah', bawah);
+    $('warnaTema').setAttribute('content', atas);
+  }
+
+  // Skrin tidak terzoom (cubit) — iPhone
+  ['gesturestart', 'gesturechange'].forEach(n => document.addEventListener(n, e => e.preventDefault(), { passive: false }));
+
+  // ---------- Hubungan dengan sistem (Apps Script di dalam iframe) ----------
+  function keadaan() {
+    if (iOS && !terpasang) return 'perlu-pasang';
+    if (!('serviceWorker' in navigator) || !('PushManager' in window) || !('Notification' in window)) return 'tidak-disokong';
+    return Notification.permission;   // granted | denied | default
+  }
+  function hantar(m) {
+    if (!S.win) return;
+    try { S.win.postMessage(Object.assign({ sumber: 'bioflok-app', keadaan: keadaan(), platform, terpasang }, m), S.asal); } catch (x) { }
+  }
+  function dariSistemKita(src) {
+    const f = $('sistem').contentWindow;
+    try { return src === f || src.parent === f; } catch (x) { return false; }
+  }
+
+  window.addEventListener('message', e => {
+    const d = e.data || {};
+    if (d.sumber !== 'bioflok-sistem') return;
+    if (!/^https:\/\/[a-z0-9-]+\.googleusercontent\.com$/.test(e.origin)) return;
+    if (!dariSistemKita(e.source)) return;
+    S.win = e.source; S.asal = e.origin;
+    if (d.jenis === 'sedia') {
+      S.fb = d.firebase || null;
+      tutupPembuka();
+      hantar({ jenis: 'hai' });
+    } else if (d.jenis === 'login') {
+      const baru = d.nama !== S.nama;
+      S.nama = d.nama || ''; warna(true);
+      if (baru) setTimeout(selepasLogMasuk, 1200);
+    } else if (d.jenis === 'logout') {
+      S.nama = ''; warna(false); tutupLembar();
+    } else if (d.jenis === 'minta-notifikasi') {
+      bukaLembar(true);
+    } else if (d.jenis === 'token-ok' || d.jenis === 'token-gagal') {
+      if (S.tunggu) { S.tunggu(d.jenis === 'token-ok', d.mesej || ''); S.tunggu = null; }
+    }
+  });
+
+  // ---------- Notifikasi ----------
+  function baruDitangguh() { return Date.now() - (+localStorage.getItem('bf_nanti') || 0) < 3 * 86400000; }
+
+  async function selepasLogMasuk() {
+    if (!S.nama || !S.fb) return;
+    const k = keadaan();
+    if (k === 'granted') { await daftarToken(); return; }
+    if ((k === 'default' || k === 'perlu-pasang') && !baruDitangguh()) bukaLembar(false);
+  }
+
+  async function daftarSW() {
+    await navigator.serviceWorker.register('sw.js', { scope: './' });
+    return navigator.serviceWorker.ready;
+  }
+
+  // Dapatkan token Firebase dan hantar ke sistem (didaftarkan atas nama staf yang log masuk)
+  async function daftarToken() {
+    try {
+      if (!S.fb || !S.fb.config || !S.fb.vapid) throw new Error('Firebase belum disediakan oleh PT (tab Setup).');
+      const reg = await daftarSW();
+      const [A, M] = await Promise.all([
+        import(`https://www.gstatic.com/firebasejs/${FB_VERSI}/firebase-app.js`),
+        import(`https://www.gstatic.com/firebasejs/${FB_VERSI}/firebase-messaging.js`)
+      ]);
+      if (!(await M.isSupported())) throw new Error('Telefon / pelayar ini tidak menyokong notifikasi.');
+      const app = A.getApps()[0] || A.initializeApp(S.fb.config);
+      const token = await M.getToken(M.getMessaging(app), { vapidKey: S.fb.vapid, serviceWorkerRegistration: reg });
+      if (!token) throw new Error('Token notifikasi tidak diterima.');
+      const keputusan = new Promise(r => { S.tunggu = (ok, mesej) => r({ ok, mesej }); setTimeout(() => r({ ok: false, mesej: 'Tiada jawapan daripada sistem.' }), 25000); });
+      hantar({ jenis: 'token', token, peranti: platform });
+      const h = await keputusan;
+      if (!h.ok) throw new Error(h.mesej || 'Pendaftaran gagal.');
+      S.ralat = '';
+      return true;
+    } catch (x) {
+      console.error(x);
+      S.ralat = x && x.message ? x.message : String(x);
+      hantar({ jenis: 'keadaan' });
+      return false;
+    }
+  }
+
+  function kad(ikon, tajuk, teks, butang) {
+    $('kad').innerHTML = `<div class="ik">${ikon}</div><h2 id="lembarTajuk">${tajuk}</h2>${teks}<div class="status" id="statusLembar"></div>${butang}`;
+  }
+  function status(t, ralat) { const s = $('statusLembar'); if (s) { s.textContent = t; s.classList.toggle('ralat', Boolean(ralat)); } }
+
+  function bukaLembar(dipinta) {
+    const k = keadaan();
+    if (!S.fb && dipinta) {
+      kad('🔕', 'Belum disediakan', '<p>Notifikasi telefon belum disambung oleh PT. Cuba lagi selepas Firebase disediakan di tab Setup.</p>', '<button class="kedua" data-b="tutup">Tutup</button>');
+    } else if (k === 'perlu-pasang') {
+      kad('📲', 'Pasang app ke skrin utama', '<p>iPhone hanya membenarkan notifikasi untuk app di skrin utama.</p><ol><li>Tekan butang <b>Kongsi</b> (petak dengan anak panah) di Safari.</li><li>Pilih <b>Add to Home Screen</b> → <b>Add</b>.</li><li>Buka <b>Bioflok Pro</b> dari skrin utama dan log masuk.</li></ol>', '<button class="utama" data-b="faham">Faham</button>');
+    } else if (k === 'denied') {
+      kad('🚫', 'Notifikasi disekat', iOS
+        ? '<p>Buka <b>Settings</b> telefon → <b>Notifications</b> → <b>Bioflok Pro</b> → hidupkan <b>Allow Notifications</b>.</p>'
+        : '<p>Tekan lama ikon <b>Bioflok Pro</b> → <b>App info</b> → <b>Notifications</b> → benarkan, kemudian buka semula app.</p>', '<button class="utama" data-b="tutup">Faham</button>');
+    } else if (k === 'tidak-disokong') {
+      kad('⚠️', 'Tidak disokong', '<p>Telefon atau pelayar ini tidak menyokong notifikasi. iPhone perlu iOS 16.4 ke atas; Android guna Chrome.</p>', '<button class="kedua" data-b="tutup">Tutup</button>');
+    } else if (k === 'granted') {
+      kad('🔔', 'Notifikasi', '<p>Mendaftar telefon ini untuk notifikasi…</p>', '<button class="kedua" data-b="tutup">Tutup</button>');
+      bukaPanel(); jalankanDaftar(); return;
+    } else {
+      kad('🔔', 'Hidupkan notifikasi?', '<p>Terima amaran kematian luar biasa, kerosakan peralatan dan kemas kini kerja ladang terus di telefon ini. Anda boleh pilih jenis notifikasi dalam menu <b>Pilihan notifikasi</b>.</p>',
+        '<button class="utama" data-b="benarkan">Benarkan</button><button class="kedua" data-b="nanti">Nanti</button>');
+    }
+    bukaPanel();
+  }
+  function bukaPanel() { $('tirai').classList.add('on'); $('lembar').classList.add('on'); }
+  function tutupLembar() { $('tirai').classList.remove('on'); $('lembar').classList.remove('on'); }
+
+  async function jalankanDaftar() {
+    status('Mendaftar telefon…');
+    const ok = await daftarToken();
+    if (ok) { status('✓ Notifikasi aktif di telefon ini'); setTimeout(tutupLembar, 1400); }
+    else status(S.ralat || 'Pendaftaran gagal. Cuba lagi.', true);
+  }
+
+  $('lembar').addEventListener('click', async e => {
+    const b = e.target.closest('[data-b]'); if (!b) return;
+    const t = b.dataset.b;
+    if (t === 'tutup' || t === 'faham') { if (t === 'faham') localStorage.setItem('bf_nanti', String(Date.now())); tutupLembar(); return; }
+    if (t === 'nanti') { localStorage.setItem('bf_nanti', String(Date.now())); tutupLembar(); return; }
+    if (t === 'benarkan') {
+      b.disabled = true;
+      status('Menunggu kebenaran…');
+      let p;
+      try { p = await Notification.requestPermission(); } catch (x) { p = Notification.permission; }
+      hantar({ jenis: 'keadaan' });
+      if (p !== 'granted') { bukaLembar(true); return; }
+      jalankanDaftar();
+    }
+  });
+  $('tirai').addEventListener('click', tutupLembar);
+
+  // Service worker untuk muat laju & notifikasi (didaftar awal)
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js', { scope: './' }).catch(() => {});
+  mulakan();
+</script>
+</body>
+</html>
